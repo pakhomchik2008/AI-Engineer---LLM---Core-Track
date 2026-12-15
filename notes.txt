@@ -1,0 +1,177 @@
+Closed-source frontier:
+    GPT from OpenAI
+    Claude from Antrophic
+    Gemini from Google
+    Grok from x.ai
+
+Open source:
+    Llama from Meta
+    Mixtral from Mistral
+    Qwen from Alibaba Cloud
+    Gemma from Google
+    Phi from Microsoft
+    DeepSeek from DeepSeek AI 
+    GPT-OSS from OpenAI
+
+Three ways to use models:
+
+    Chat interfaces ( ChatGPT )
+
+    Cloud APIs ( LLM API )
+        Frameworks like LangChain
+        Managed AI cloud services:
+            - Amazon Bedrock
+            - Google Vertex
+            - Azure ML
+    
+    Direct Interference
+    With the HuggingFace
+    - Transformers library
+    - With Ollama to run locally
+
+
+LLMS come in 3 Flavors:
+Base - take sequence of info and predict what to come next (just about completing the sequence)
+Chat/Instruct - model was trained to work in that style
+Reasoning / Thinking method - models are trained to go through thinking step and than giving an answer
+
+Hybrid models = Chat and Reasoning 
+amount of reasoning = budet of reasoning or reasoning effirt
+
+S1 = discovery add the word weight (add weight periodically reflects and thinks deeper and consider whether it is accurate) ---> budget forcing technique
+the higher reasoning budget - the higher performance
+
+benchmarks leaderboards
+
+Reasoning are better for problem solving (more intellegent)
+Chat - faster, better for interractive use cases, faster,cheaper
+Chat models are better for content generation, for emails etc. rEADONING MODELS OVERTHINK.
+
+Base model better when u are trying to train a model.
+
+Frontier models and Chat Peofucts
+Foundation - building block
+
+
+Mind blowing performance from Frontier LLMS
+Synthesizing info
+answering questions in depth well researched amswer andf including a summary
+
+Fleshing out a skeleton 
+From a couple of notes, building out a well crafted email notes blog post etc
+Coding 
+The abiltiy to weite ad debug code is remarkable
+
+Limitations
+Specialized domains
+Most are not PhD level but closing in
+Recent events
+Limited knowledge beyond training cut-off date, coften often uses legacy APIs/models
+
+Can confidentially make mistakes 
+Some curious 
+
+
+GPT - generative pre-trained Transformer
+
+2017 - Attention is all you need
+
+Along the way:
+Prompt Engineers
+Copilots ( like MS Coplilot and Github Copilot)
+Context Engineerig (RAG)
+Agentic AI (Claude Code, Cursor Agents, autonomous)
+
+Parametres:
+more parametres = more intellegents
+Gpt5 = Nano,mini - 3 increasing number of parametres
+Claud e= Haiku, Sonnet,Opus -> different sizes, different costs, different parametres
+Number of parametres = n of training data it was training on
+training time scalling = more parametres, more trianing, -> more out of a model -> inference time training
+
+Reasoning trick --> first generate token describe how u use the answer + wait ---> better ouput
+more info in input sequence --> when generating outputs draw input sequence and generate it
+
+Thesea re the ways to make your program perform better
+training time scalling
+inference time scalling
+
+Before --> bigger,better , more parametres
+Now ---> different reasoning techniques
+
+now u cn scale inference and training time simultaneously
+
+Introducing tokens
+In the early days - neural networks were trained at a character level Predict the next character in this sequence
+Small vocab, but expects too much from the networks
+
+Then neural networks were trained off the words --> predict the next word in this sequence --> much easier to learn from, but leads to enormous vocabs with rare words omitted
+
+The breakthrough was to work with chunks of words called tokens
+A middle ground - managable vocab and useful information for the neural network.
+In addition, elegabtly handles word stems
+
+Vectors (token of Vector) ---> 
+
+Less common words (and inverted words!) get broken into multiple tokens
+
+In many cases, the meaning is still captured by the tokens: hand_crafted,master_ers
+
+Sometimes, like qu_ip the word is broken into fragments
+
+
+750 words = 1000 tokens
+900k tokens = 1.2 mil tokens
+
+1 token ~4 characters
+1 token is ~0.75 words
+so 1000 tokens is ~750 words
+
+
+Context window 
+Max number of tokens that the model can consider when generating
+ the next token
+
+actual input seuence isnt just the most recent message it is the whole 
+conversation so far
+
+Includes the original input prompt, subsequent conversation,
+the latest input prompt 
+
+context window governs how well the model can remeber references, content and context
+
+Imprtant for multi-short prompting wherer the prompt includes examples or for long conversations
+
+
+API costs
+Chat interdaces have a montly subscibtom
+Rate limited but no per-usage charge
+
+APIs dont have subsscribtions, but charge per API called
+
+The cost is based on the number of input tokens and the number f output tokens
+
+
+caching - send the same info twice withing 1 context window withink some small amount of time u pay less cause the info is already stored in context window(cached)
+
+
+read about json
+
+An AI Assistant is a very common Gen AI use case
+LLM based Chatbots remarkably effective at conversation
+
+-On brand persona
+- ABility to maintain context between messages
+- Subject matter expertise to answer questions
+
+The use of Prompts with our Assistant
+-the system prompt(establish ground-rules like 'if u dont knwo the answer , just say so' provide critical background context)
+ - context - during conversatoon, insert context to give more relevant bg inforation pertaining the topic
+ - multi short prompting.Provide example conversations to prime for specific scenarious, train on conversational style and demonstrate complex interactions
+ 
+ tools:
+ allows frontier models to connect with external functions
+ - richer responses by extending knowledge
+ - ability to carry out actions withing the application
+ - enhanced capabilities, like calculations
+ 

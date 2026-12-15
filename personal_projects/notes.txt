@@ -169,3 +169,8 @@ The use of Prompts with our Assistant
  - context - during conversatoon, insert context to give more relevant bg inforation pertaining the topic
  - multi short prompting.Provide example conversations to prime for specific scenarious, train on conversational style and demonstrate complex interactions
  
+ tools 
+ allows frontier models to connect with external functions
+ - richer responses by extending knowledge
+ - ability to carry out actions within the application
+ - enhanced capabilities,like calculations
