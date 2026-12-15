@@ -1,6 +1,6 @@
 # WaitLab Coach (reference version)
 
-An interview-puzzle coach built from everything in Week 1 and Week 2 Days 1–3. It grew out of your `week1/WaitLab` idea.
+An interview-puzzle coach built from everything in Week 1 and Week 2 Days 1–3. It grew out of your `personal_projects/waitlab_explorer` idea.
 
 1. **Load puzzles**: paste a puzzle page URL. The app scrapes it, and an LLM returns the puzzles as JSON.
 2. **Coach**: pick a puzzle and chat. The coach nudges you, gives one hint when you ask, checks your answer with extra reasoning, and only reveals the solution when you give up.
@@ -11,7 +11,7 @@ An interview-puzzle coach built from everything in Week 1 and Week 2 Days 1–3.
 From the repo root (`llm_engineering`), with your usual `.venv`:
 
 ```bash
-uv run python projects/waitlab_coach/reference/app.py
+uv run python personal_projects/waitlab_coach/reference/app.py
 ```
 
 It reads keys from the repo's `.env`. Any of these work, and only models with a key show up in the dropdowns:

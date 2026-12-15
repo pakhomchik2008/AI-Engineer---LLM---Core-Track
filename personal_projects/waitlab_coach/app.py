@@ -1,6 +1,6 @@
 """
 app.py - WaitLab Coach UI.                                   Milestone 6 (workbook B6, B15)
-Run from the repo root:  uv run python projects/waitlab_coach/app.py
+Run from the repo root:  uv run python personal_projects/waitlab_coach/app.py
 """
 import os
 import gradio as gr

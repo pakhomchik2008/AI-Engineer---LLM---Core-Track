@@ -11,6 +11,6 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 def fetch_page(url, max_chars=8_000):
     """Return (title + text truncated to max_chars, list of ABSOLUTE links).
-    Start from week1/scraper.py, but merge both functions into one and use urljoin for links."""
+    Start from LLM-Core-Track/week1/scraper.py, but merge both functions into one and use urljoin for links."""
     # TODO M2
     pass
