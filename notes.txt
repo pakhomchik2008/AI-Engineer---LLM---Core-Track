@@ -175,3 +175,35 @@ The use of Prompts with our Assistant
  - ability to carry out actions withing the application
  - enhanced capabilities, like calculations
  
+
+ tool calling in theory
+ an llm decides to run code on my computer
+
+common use cases for tools:
+fetch data or add knowledge or context
+take action, like booking a meeting
+perform calculations or run code
+modify the ui
+
+and two other ways to use tools that form basis of Agentic AI:
+1. A tool can be used to make another call to LLM
+
+'LLM' only genrates the tokens!!!
+
+Define agents:
+'LLM that controls the workflow'
+'An LLM agent runs tools in a loop to achieve a goal'
+
+Common features:
+- Memory/persistence
+- Planning capabilities
+- Autonomy
+- LLM orchestration via tools
+- Functionality via tools
+
+gradio does 3 things:
+1) when .lauch it launch a webserver that webserver is listening and it serves up as a frontend
+2) webserver running always waiting for u to hit it u can specidy the port u waiting,anywone who hits this url can access it
+3) we provided a callback functions what gradio does it creates roots for each of ur callback so it has a backend root as well
+
+
