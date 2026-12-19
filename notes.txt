@@ -264,4 +264,5 @@ Intro to Tokenizer
 It maps between Text and Tokens for a particular model
 - Translates between Text, tokens and Token IDs with encode() and decode() methods
 - Contains a Vocab that can include special tokens to signal info to the LLM , like start of prompt
-- 
+
+The tokenizers for key models 
