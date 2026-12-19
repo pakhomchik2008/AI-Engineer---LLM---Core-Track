@@ -266,3 +266,4 @@ It maps between Text and Tokens for a particular model
 - Contains a Vocab that can include special tokens to signal info to the LLM , like start of prompt
 
 The tokenizers for key models 
+vectors are important property of tokens 
