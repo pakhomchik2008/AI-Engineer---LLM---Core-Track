@@ -207,3 +207,58 @@ gradio does 3 things:
 3) we provided a callback functions what gradio does it creates roots for each of ur callback so it has a backend root as well
 
 
+Hugging Face Platform
+The ubiquitous platform for LLM Engineers 
+
+- Models: Over 2134255 Open Source Models of all shapes and sizes 
+- Datasets: A treasure trove of 516043 Datasets
+- Spaces: Hosted Apps,many built in Gradio,including Leaderboard 
+
+Hugging Face Libraries
+Pytorch, fast pre baked software for running pyhton code and transformers 
+
+6 Hugging Face libraries:
+--- hub ---
+--- datasets ---
+--- transformers ---
+--- peft ----
+--- trl ---  (transforming reinforcement learning)
+
+
+Google Colab:
+- Run a Jupyter notebook in the cloud with a powerful runtime
+- Collaborate with others
+- Intergrate with other Google services 
+- access to high end GPUs
+
+
+Runtimes:
+1.СPU based
+2. Lower spec gpu for FREE ow low-cost - T4 (15gb gpu ram)
+3. Higher spec GPU for resource intensive runs - A100 (40GB)
+
+The two API Levels of Hugging Face
+
+Pipelines - Higher level APIs to carry out standart tasks incredibly quickly
+Tokenizers and Models - Lower Level APIs to provide the most power and control
+
+Pipelines are for simple out of the box inference tasks
+sentiment analysis 
+classifier
+names entity recognition
+question answerings
+summarising
+translation
+
+
+1. Training vs Inference
+
+Термин	        Значение
+
+Training	    Обучение модели, изменение её весов
+Fine-tuning	    Дообучение существующей модели
+Inference	    Использование уже обученной модели
+Pipeline	    Упрощённый интерфейс для inference
+
+Intro to Tokenizer
+It maps between Text and Tokens for a particular model
