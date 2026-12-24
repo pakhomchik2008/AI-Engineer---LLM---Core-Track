@@ -23,3 +23,5 @@ def load_tests() -> list[TestQuestion]:
             print(data)
             tests.append(TestQuestion(**data))
     return tests
+
+load_tests()
