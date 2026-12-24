@@ -274,4 +274,15 @@ Model Internals
 Streaming
 
 
-idea of rag 
+idea of rag is to be able to scale and support massive knowledge basis and still be able to have high quality basis
+
+
+popular encoders = openai text embedding
+gemini embedding 
+HuggingFace all Mini Lm - L6 - v2
+
+
+Popular Vectorstores:
+Open source : chroma , Qdrant , FAISS 
+Paid and scalable - Pinecone, Weaviate
+Mainstream databases(Postrgres, Mongo,Elastic)
