@@ -272,3 +272,6 @@ quontization = reducing the precision, going from 16 bit to 4 Bit
 NH4
 Model Internals
 Streaming
+
+
+idea of rag 
