@@ -286,3 +286,6 @@ Popular Vectorstores:
 Open source : chroma , Qdrant , FAISS 
 Paid and scalable - Pinecone, Weaviate
 Mainstream databases(Postrgres, Mongo,Elastic)
+
+Embedding model is the most important thing 
+Data store is more an infra databse experience , infra choice
