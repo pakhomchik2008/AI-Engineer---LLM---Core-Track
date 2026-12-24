@@ -157,7 +157,7 @@ Provide detailed feedback and scores from 1 (very poor) to 5 (ideal) for each di
 
     answer_eval = AnswerEval.model_validate_json(judge_response.choices[0].message.content)
 
-    return answer_eval, generated_answer, retrieved_docs
+    return generated_answer, retrieved_docs
 
 
 def evaluate_all_retrieval():
