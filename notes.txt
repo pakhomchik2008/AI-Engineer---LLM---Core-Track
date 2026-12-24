@@ -289,3 +289,10 @@ Mainstream databases(Postrgres, Mongo,Elastic)
 
 Embedding model is the most important thing 
 Data store is more an infra databse experience , infra choice
+
+how to create vectors from text 
+
+RAG 
+Retrieve - find useful information
+Augment - Add it to teh AIs knowledge 
+genrate - create a better response s
