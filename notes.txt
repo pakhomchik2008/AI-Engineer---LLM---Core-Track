@@ -295,4 +295,49 @@ how to create vectors from text
 RAG 
 Retrieve - find useful information
 Augment - Add it to teh AIs knowledge 
-genrate - create a better response s
+genrate - create a better response 
+
+Components of RAG
+The main components of RAG are:
+
+External Knowledge Source: Stores domain specific or general information like documents, APIs or databases.
+
+Text Chunking and Preprocessing: Breaks large text into smaller, manageable chunks and cleans it for consistency.
+
+Embedding Model: Converts text into numerical vectors that capture semantic meaning.
+
+Vector Database: Stores embeddings and enables similarity search for fast information retrieval.
+
+Query Encoder: Transforms the user’s query into a vector for comparison with stored embeddings.
+
+Retriever: Finds and returns the most relevant chunks from the database based on query similarity.
+
+Prompt Augmentation Layer: Combines retrieved chunks with the user’s query to provide context to the LLM.
+
+LLM (Generator): Generates a grounded response using both the query and retrieved knowledge.
+
+Updater (Optional): Regularly refreshes and re-embeds data to keep the knowledge base up to date.
+
+the encoder turns the text into a vector
+the vector store is a database that does a quick lookup
+
+10 RAG Advanced techniques
+
+1. Chunking R&D: experiment with chunking strategy
+2. Encoder R&D: select the best Encoder model based on a test set  ( taking images and text and mapping them in the vector space)
+ Python libraries which are fantastic and parsying pdfs u dont need ai to do it for u 
+3. Improve Prompts: general content,the current date, relevant context and history
+4. document pre-processing: use an LLM to make chunks and/or text for encoding
+ semantic chunking strategy say hay these is document brink it into meaningful chunk so the question will relate to 1 or 2 chunks and rewrite it so it is good for knowledge base , document -rewriting
+5. Query - rewriting: use an LLM to convert the user's question to a RAQ quesry 
+6. Query - expansion : use an LLM to turn the question into multiple rag queries
+7. re-ranking: use an LLM to sub select from RAG result
+8. Hierarchical RAG: use an LLM to summrize at multiple Levels
+ summarize a knowledge base, when u do rag lookup u do rag lookup across sumaries first,then chunks
+ how many employes have salary of under x , so this chunk data and rag and llm will answer questions, chunks from so many database is needed 
+9.Graph RAG: retrieve content closely to similar documents
+    employee may have a boss which is another employee, so cgubks are related to each other, it is metadata connected to each chunks.you can have metadata somwhow connected with another data and you shufffle with the context and find something similar 
+    special databases, graph databases etc, store info as nodes and edges, if u store it in graph easier find a chunk stored in data and find a neighbours etc , works well in specific situations 
+10. Agentic RAG: use agents for retrieval, combining with memory and tools such as SQL 
+    let LLM make a decisions, call it give it a tools, vector lookup, sequel tool, string lookup in the tool etc call yur 'retrieval' agent go and figure it by your own 
+    
