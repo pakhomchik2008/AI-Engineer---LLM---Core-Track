@@ -38,7 +38,7 @@ def fetch_documents():
 
 
 def create_chunks(documents):
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=200)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=750, chunk_overlap=200)
     chunks = text_splitter.split_documents(documents)
     return chunks
 
@@ -58,6 +58,9 @@ def create_embeddings(chunks):
     dimensions = len(sample_embedding)
     print(f"There are {count:,} vectors with {dimensions:,} dimensions in the vector store")
     return vectorstore
+
+
+
 
 
 if __name__ == "__main__":
