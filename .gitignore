@@ -217,3 +217,8 @@ LLM-Core-Track/week8/*.pth
 # Editor swap files, which can hold a copy of .env
 *.swp
 *.swo
+# FootballRAG raw data (too large for GitHub, re-downloadable)
+LLM-Core-Track/FootbalRAG/knowledge-base/games/
+LLM-Core-Track/FootbalRAG/knowledge-base/clubs/
+LLM-Core-Track/FootbalRAG/knowledge-base/*.db
+LLM-Core-Track/FootbalRAG/knowledge-base/*.duckdb

@@ -12,10 +12,10 @@ load_dotenv(override=True)
 
 MODEL = "gpt-6-luna"
 DB_NAME = str(Path(__file__).parent.parent / "vector_db")
-
+embeddings_model = "all-MiniLM-L6-v2"
 # embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 embeddings = OpenAIEmbeddings(model="text-embedding-3-large")
-RETRIEVAL_K = 10
+RETRIEVAL_K = 15
 
 SYSTEM_PROMPT = """
 You are a knowledgeable, friendly assistant representing the company Insurellm.
@@ -51,7 +51,7 @@ def answer_question(question: str, history: list[dict] = []) -> tuple[str, list[
     Answer the given question with RAG; return the answer and the context documents.
     """
     combined = combined_question(question, history)
-    docs = retriever.invoke(combined)
+    docs = fetch_context(combined)
     context = "\n\n".join(doc.page_content for doc in docs)
     system_prompt = SYSTEM_PROMPT.format(context=context)
     messages = [SystemMessage(content=system_prompt)]

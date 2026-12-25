@@ -1,0 +1,110 @@
+{"question": "Which player has the highest market value?", "reference_answer": "Lamine Yamal and Erling Haaland are tied for the highest market value at 200,000,000 EUR.", "category": "superlative"}
+{"question": "How many players are in the dataset?", "reference_answer": "There are 50,149 players in the dataset.", "category": "numerical"}
+{"question": "How many clubs are in the dataset?", "reference_answer": "There are 796 clubs in the dataset.", "category": "numerical"}
+{"question": "How many competitions are in the dataset?", "reference_answer": "There are 65 competitions in the dataset.", "category": "numerical"}
+{"question": "How many games are in the dataset?", "reference_answer": "There are 88,958 games in the dataset.", "category": "numerical"}
+{"question": "How many players are there per position?", "reference_answer": "Defender: 15,961; Midfield: 14,272; Attack: 13,502; Goalkeeper: 5,828; and 586 with a missing position.", "category": "aggregation"}
+{"question": "Which country produced the most players by citizenship?", "reference_answer": "Brazil produced the most players, with 2,736.", "category": "aggregation"}
+{"question": "Which club spent the most money on incoming transfers in total?", "reference_answer": "Chelsea spent the most on transfers, totaling 3,005,150,000 EUR.", "category": "aggregation"}
+{"question": "Who is the tallest player in the dataset?", "reference_answer": "Kevin Gadellaa is the tallest player at 210 cm.", "category": "superlative"}
+{"question": "What is the second highest market value player?", "reference_answer": "Kylian Mbappe has the next highest market value at 180,000,000 EUR, after the two players tied at 200,000,000 EUR.", "category": "superlative"}
+{"question": "What is the market value of Lamine Yamal?", "reference_answer": "Lamine Yamal has a market value of 200,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Lamine Yamal currently play for?", "reference_answer": "Lamine Yamal currently plays for FC Barcelona.", "category": "player_fact"}
+{"question": "What position does Lamine Yamal play?", "reference_answer": "Lamine Yamal plays as a Attack (Right Winger).", "category": "player_fact"}
+{"question": "How tall is Lamine Yamal?", "reference_answer": "Lamine Yamal is 183 cm tall.", "category": "player_fact"}
+{"question": "What is Lamine Yamal country of citizenship?", "reference_answer": "Lamine Yamal country of citizenship is Spain.", "category": "player_fact"}
+{"question": "Which is Lamine Yamal preferred foot?", "reference_answer": "Lamine Yamal preferred foot is left.", "category": "player_fact"}
+{"question": "What is the market value of Erling Haaland?", "reference_answer": "Erling Haaland has a market value of 200,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Erling Haaland currently play for?", "reference_answer": "Erling Haaland currently plays for Manchester City.", "category": "player_fact"}
+{"question": "What position does Erling Haaland play?", "reference_answer": "Erling Haaland plays as a Attack (Centre-Forward).", "category": "player_fact"}
+{"question": "How tall is Erling Haaland?", "reference_answer": "Erling Haaland is 195 cm tall.", "category": "player_fact"}
+{"question": "What is Erling Haaland country of citizenship?", "reference_answer": "Erling Haaland country of citizenship is Norway.", "category": "player_fact"}
+{"question": "Which is Erling Haaland preferred foot?", "reference_answer": "Erling Haaland preferred foot is left.", "category": "player_fact"}
+{"question": "What is the market value of Kylian Mbappé?", "reference_answer": "Kylian Mbappé has a market value of 180,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Kylian Mbappé currently play for?", "reference_answer": "Kylian Mbappé currently plays for Real Madrid.", "category": "player_fact"}
+{"question": "What position does Kylian Mbappé play?", "reference_answer": "Kylian Mbappé plays as a Attack (Centre-Forward).", "category": "player_fact"}
+{"question": "How tall is Kylian Mbappé?", "reference_answer": "Kylian Mbappé is 180 cm tall.", "category": "player_fact"}
+{"question": "What is Kylian Mbappé country of citizenship?", "reference_answer": "Kylian Mbappé country of citizenship is France.", "category": "player_fact"}
+{"question": "Which is Kylian Mbappé preferred foot?", "reference_answer": "Kylian Mbappé preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Michael Olise?", "reference_answer": "Michael Olise has a market value of 150,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Michael Olise currently play for?", "reference_answer": "Michael Olise currently plays for Bayern Munich.", "category": "player_fact"}
+{"question": "What position does Michael Olise play?", "reference_answer": "Michael Olise plays as a Attack (Right Winger).", "category": "player_fact"}
+{"question": "How tall is Michael Olise?", "reference_answer": "Michael Olise is 180 cm tall.", "category": "player_fact"}
+{"question": "What is Michael Olise country of citizenship?", "reference_answer": "Michael Olise country of citizenship is France.", "category": "player_fact"}
+{"question": "Which is Michael Olise preferred foot?", "reference_answer": "Michael Olise preferred foot is left.", "category": "player_fact"}
+{"question": "What is the market value of Pedri?", "reference_answer": "Pedri has a market value of 150,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Pedri currently play for?", "reference_answer": "Pedri currently plays for FC Barcelona.", "category": "player_fact"}
+{"question": "What position does Pedri play?", "reference_answer": "Pedri plays as a Midfield (Central Midfield).", "category": "player_fact"}
+{"question": "How tall is Pedri?", "reference_answer": "Pedri is 174 cm tall.", "category": "player_fact"}
+{"question": "What is Pedri country of citizenship?", "reference_answer": "Pedri country of citizenship is Spain.", "category": "player_fact"}
+{"question": "Which is Pedri preferred foot?", "reference_answer": "Pedri preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Vinicius Junior?", "reference_answer": "Vinicius Junior has a market value of 140,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Vinicius Junior currently play for?", "reference_answer": "Vinicius Junior currently plays for Real Madrid.", "category": "player_fact"}
+{"question": "What position does Vinicius Junior play?", "reference_answer": "Vinicius Junior plays as a Attack (Left Winger).", "category": "player_fact"}
+{"question": "How tall is Vinicius Junior?", "reference_answer": "Vinicius Junior is 176 cm tall.", "category": "player_fact"}
+{"question": "What is Vinicius Junior country of citizenship?", "reference_answer": "Vinicius Junior country of citizenship is Brazil.", "category": "player_fact"}
+{"question": "Which is Vinicius Junior preferred foot?", "reference_answer": "Vinicius Junior preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of João Neves?", "reference_answer": "João Neves has a market value of 140,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does João Neves currently play for?", "reference_answer": "João Neves currently plays for Paris Saint-Germain.", "category": "player_fact"}
+{"question": "What position does João Neves play?", "reference_answer": "João Neves plays as a Midfield (Central Midfield).", "category": "player_fact"}
+{"question": "How tall is João Neves?", "reference_answer": "João Neves is 171 cm tall.", "category": "player_fact"}
+{"question": "What is João Neves country of citizenship?", "reference_answer": "João Neves country of citizenship is Portugal.", "category": "player_fact"}
+{"question": "Which is João Neves preferred foot?", "reference_answer": "João Neves preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Khvicha Kvaratskhelia?", "reference_answer": "Khvicha Kvaratskhelia has a market value of 140,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Khvicha Kvaratskhelia currently play for?", "reference_answer": "Khvicha Kvaratskhelia currently plays for Paris Saint-Germain.", "category": "player_fact"}
+{"question": "What position does Khvicha Kvaratskhelia play?", "reference_answer": "Khvicha Kvaratskhelia plays as a Attack (Left Winger).", "category": "player_fact"}
+{"question": "How tall is Khvicha Kvaratskhelia?", "reference_answer": "Khvicha Kvaratskhelia is 183 cm tall.", "category": "player_fact"}
+{"question": "What is Khvicha Kvaratskhelia country of citizenship?", "reference_answer": "Khvicha Kvaratskhelia country of citizenship is Georgia.", "category": "player_fact"}
+{"question": "Which is Khvicha Kvaratskhelia preferred foot?", "reference_answer": "Khvicha Kvaratskhelia preferred foot is both.", "category": "player_fact"}
+{"question": "What is the market value of Vitinha?", "reference_answer": "Vitinha has a market value of 140,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Vitinha currently play for?", "reference_answer": "Vitinha currently plays for Paris Saint-Germain.", "category": "player_fact"}
+{"question": "What position does Vitinha play?", "reference_answer": "Vitinha plays as a Midfield (Defensive Midfield).", "category": "player_fact"}
+{"question": "How tall is Vitinha?", "reference_answer": "Vitinha is 170 cm tall.", "category": "player_fact"}
+{"question": "What is Vitinha country of citizenship?", "reference_answer": "Vitinha country of citizenship is Portugal.", "category": "player_fact"}
+{"question": "Which is Vitinha preferred foot?", "reference_answer": "Vitinha preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Jude Bellingham?", "reference_answer": "Jude Bellingham has a market value of 130,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Jude Bellingham currently play for?", "reference_answer": "Jude Bellingham currently plays for Real Madrid.", "category": "player_fact"}
+{"question": "What position does Jude Bellingham play?", "reference_answer": "Jude Bellingham plays as a Midfield (Attacking Midfield).", "category": "player_fact"}
+{"question": "How tall is Jude Bellingham?", "reference_answer": "Jude Bellingham is 186 cm tall.", "category": "player_fact"}
+{"question": "What is Jude Bellingham country of citizenship?", "reference_answer": "Jude Bellingham country of citizenship is England.", "category": "player_fact"}
+{"question": "Which is Jude Bellingham preferred foot?", "reference_answer": "Jude Bellingham preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Declan Rice?", "reference_answer": "Declan Rice has a market value of 120,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Declan Rice currently play for?", "reference_answer": "Declan Rice currently plays for Arsenal FC.", "category": "player_fact"}
+{"question": "What position does Declan Rice play?", "reference_answer": "Declan Rice plays as a Midfield (Central Midfield).", "category": "player_fact"}
+{"question": "How tall is Declan Rice?", "reference_answer": "Declan Rice is 188 cm tall.", "category": "player_fact"}
+{"question": "What is Declan Rice country of citizenship?", "reference_answer": "Declan Rice country of citizenship is England.", "category": "player_fact"}
+{"question": "Which is Declan Rice preferred foot?", "reference_answer": "Declan Rice preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Désiré Doué?", "reference_answer": "Désiré Doué has a market value of 120,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Désiré Doué currently play for?", "reference_answer": "Désiré Doué currently plays for Paris Saint-Germain.", "category": "player_fact"}
+{"question": "What position does Désiré Doué play?", "reference_answer": "Désiré Doué plays as a Attack (Right Winger).", "category": "player_fact"}
+{"question": "How tall is Désiré Doué?", "reference_answer": "Désiré Doué is 181 cm tall.", "category": "player_fact"}
+{"question": "What is Désiré Doué country of citizenship?", "reference_answer": "Désiré Doué country of citizenship is France.", "category": "player_fact"}
+{"question": "Which is Désiré Doué preferred foot?", "reference_answer": "Désiré Doué preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Bukayo Saka?", "reference_answer": "Bukayo Saka has a market value of 110,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Bukayo Saka currently play for?", "reference_answer": "Bukayo Saka currently plays for Arsenal FC.", "category": "player_fact"}
+{"question": "What position does Bukayo Saka play?", "reference_answer": "Bukayo Saka plays as a Attack (Right Winger).", "category": "player_fact"}
+{"question": "How tall is Bukayo Saka?", "reference_answer": "Bukayo Saka is 178 cm tall.", "category": "player_fact"}
+{"question": "What is Bukayo Saka country of citizenship?", "reference_answer": "Bukayo Saka country of citizenship is England.", "category": "player_fact"}
+{"question": "Which is Bukayo Saka preferred foot?", "reference_answer": "Bukayo Saka preferred foot is left.", "category": "player_fact"}
+{"question": "What is the market value of Ousmane Dembélé?", "reference_answer": "Ousmane Dembélé has a market value of 100,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Ousmane Dembélé currently play for?", "reference_answer": "Ousmane Dembélé currently plays for Paris Saint-Germain.", "category": "player_fact"}
+{"question": "What position does Ousmane Dembélé play?", "reference_answer": "Ousmane Dembélé plays as a Attack (Centre-Forward).", "category": "player_fact"}
+{"question": "How tall is Ousmane Dembélé?", "reference_answer": "Ousmane Dembélé is 179 cm tall.", "category": "player_fact"}
+{"question": "What is Ousmane Dembélé country of citizenship?", "reference_answer": "Ousmane Dembélé country of citizenship is France.", "category": "player_fact"}
+{"question": "Which is Ousmane Dembélé preferred foot?", "reference_answer": "Ousmane Dembélé preferred foot is both.", "category": "player_fact"}
+{"question": "What is the market value of Florian Wirtz?", "reference_answer": "Florian Wirtz has a market value of 100,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Florian Wirtz currently play for?", "reference_answer": "Florian Wirtz currently plays for Liverpool FC.", "category": "player_fact"}
+{"question": "What position does Florian Wirtz play?", "reference_answer": "Florian Wirtz plays as a Midfield (Attacking Midfield).", "category": "player_fact"}
+{"question": "How tall is Florian Wirtz?", "reference_answer": "Florian Wirtz is 177 cm tall.", "category": "player_fact"}
+{"question": "What is Florian Wirtz country of citizenship?", "reference_answer": "Florian Wirtz country of citizenship is Germany.", "category": "player_fact"}
+{"question": "Which is Florian Wirtz preferred foot?", "reference_answer": "Florian Wirtz preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of William Saliba?", "reference_answer": "William Saliba has a market value of 100,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does William Saliba currently play for?", "reference_answer": "William Saliba currently plays for Arsenal FC.", "category": "player_fact"}
+{"question": "What position does William Saliba play?", "reference_answer": "William Saliba plays as a Defender (Centre-Back).", "category": "player_fact"}
+{"question": "How tall is William Saliba?", "reference_answer": "William Saliba is 192 cm tall.", "category": "player_fact"}
+{"question": "What is William Saliba country of citizenship?", "reference_answer": "William Saliba country of citizenship is France.", "category": "player_fact"}
+{"question": "Which is William Saliba preferred foot?", "reference_answer": "William Saliba preferred foot is right.", "category": "player_fact"}
+{"question": "What is the market value of Moisés Caicedo?", "reference_answer": "Moisés Caicedo has a market value of 100,000,000 EUR.", "category": "player_fact"}
+{"question": "Which club does Moisés Caicedo currently play for?", "reference_answer": "Moisés Caicedo currently plays for Chelsea FC.", "category": "player_fact"}
+{"question": "What position does Moisés Caicedo play?", "reference_answer": "Moisés Caicedo plays as a Midfield (Defensive Midfield).", "category": "player_fact"}
+{"question": "How tall is Moisés Caicedo?", "reference_answer": "Moisés Caicedo is 178 cm tall.", "category": "player_fact"}

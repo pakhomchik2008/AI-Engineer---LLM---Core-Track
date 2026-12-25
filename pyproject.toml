@@ -53,3 +53,9 @@ dependencies = [
     "duckdb>=2.0.1",
     "kagglehub>=1.0.4",
 ]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.1.0",
+    "nbconvert>=7.18.0",
+]
