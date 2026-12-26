@@ -1,23 +1,29 @@
-"""Pro Text-to-SQL football assistant over DuckDB.
+"""Pro Text-to-SQL football assistant over DuckDB, with Graph RAG on top.
 
-Pipeline (SQL version of the week5 pro RAG):
-  rewrite_query -> run_sql twice -> merge_results -> rerank_rows -> answer
+Pipeline:
+  rewrite_query -> run_sql twice -> merge_results -> rerank_rows
+  -> graph neighbors -> vector rank -> answer
 """
 from pathlib import Path
 import glob
 import os
 
 import duckdb
+import numpy as np
 import pandas as pd
 from dotenv import load_dotenv, find_dotenv
 from litellm import completion
+from openai import OpenAI
 from pydantic import BaseModel, Field
 from tenacity import retry, wait_exponential
 
 load_dotenv(find_dotenv(), override=True)
 
 MODEL = "openai/gpt-6-luna"
+EMBEDDING_MODEL = "text-embedding-3-large"
 FINAL_K = 10
+GRAPH_K = 6
+openai_client = OpenAI()
 
 KNOWLEDGE_DIR = Path(__file__).parent.parent / "knowledge-base"
 # In-memory by default so apps never fight the notebook over the football.duckdb file lock.
@@ -271,19 +277,159 @@ def fetch_rows(message: str, history: list | None = None):
 
 
 # --------------------------------------------------------------------------- #
+# Graph RAG: SQL finds the seed, edges find neighbors, vectors keep the relevant ones
+# --------------------------------------------------------------------------- #
+CLUB_COLUMNS = ("club", "club_name", "to_club_name", "from_club_name", "current_club_name")
+PLAYER_COLUMNS = ("name", "player_name")
+
+
+def _mentioned_clubs(text: str) -> list[str]:
+    """Club names from transfers that appear in the text, longest name wins."""
+    if not text:
+        return []
+    names = [r[0] for r in con.execute(
+        "SELECT DISTINCT to_club_name FROM transfers WHERE to_club_name IS NOT NULL"
+    ).fetchall()]
+    hits = [n for n in names if n and n.lower() in text.lower()]
+    return [h for h in hits if not any(h != other and h.lower() in other.lower() for other in hits)]
+
+
+def seed_entities(df: pd.DataFrame, *texts: str) -> tuple[list[str], list[str]]:
+    """Clubs and players named by the SQL result, or by the question and answer."""
+    clubs, players = [], []
+    if df is not None and len(df):
+        for col in CLUB_COLUMNS:
+            if col in df.columns:
+                clubs.extend(str(v) for v in df[col].dropna().tolist())
+        for col in PLAYER_COLUMNS:
+            if col in df.columns:
+                players.extend(str(v) for v in df[col].dropna().tolist())
+    blob = " ".join(t for t in texts if t)
+    if not clubs:
+        clubs.extend(_mentioned_clubs(blob))
+    # unique, keep order
+    clubs = list(dict.fromkeys(clubs))[:3]
+    players = list(dict.fromkeys(players))[:5]
+    return clubs, players
+
+
+def graph_neighbors(clubs: list[str], players: list[str]) -> pd.DataFrame:
+    """Walk one hop: club -> players it paid for, player -> club and recent transfers."""
+    frames = []
+    for club in clubs:
+        frames.append(con.execute(
+            """
+            SELECT
+                to_club_name AS club,
+                player_name,
+                from_club_name,
+                transfer_fee,
+                transfer_season
+            FROM transfers
+            WHERE to_club_name = ?
+              AND transfer_fee IS NOT NULL
+              AND transfer_fee > 0
+            ORDER BY transfer_fee DESC
+            LIMIT 12
+            """,
+            [club],
+        ).df())
+    for player in players:
+        frames.append(con.execute(
+            """
+            SELECT
+                player_name,
+                from_club_name,
+                to_club_name AS club,
+                transfer_fee,
+                transfer_season
+            FROM transfers
+            WHERE player_name = ?
+            ORDER BY transfer_date DESC
+            LIMIT 8
+            """,
+            [player],
+        ).df())
+    frames = [f for f in frames if f is not None and len(f)]
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True).drop_duplicates()
+
+
+def neighbor_cards(neighbors: pd.DataFrame) -> list[str]:
+    cards = []
+    for row in neighbors.itertuples(index=False):
+        fee = getattr(row, "transfer_fee", None)
+        fee_txt = f"{int(fee):,} EUR" if fee == fee and fee is not None else "an undisclosed fee"
+        cards.append(
+            f"{row.club} signed {row.player_name} from {row.from_club_name} "
+            f"for {fee_txt} in {row.transfer_season}."
+        )
+    return cards
+
+
+def _cosine(a, b) -> float:
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    denom = np.linalg.norm(a) * np.linalg.norm(b)
+    return float(a @ b / denom) if denom else 0.0
+
+
+@retry(wait=wait)
+def vector_rank(question: str, cards: list[str], k: int = GRAPH_K) -> list[int]:
+    """Embed the question and each neighbor card, return indices of the closest cards."""
+    if not cards:
+        return []
+    vectors = openai_client.embeddings.create(
+        model=EMBEDDING_MODEL,
+        input=[question] + cards,
+    ).data
+    query_vec = vectors[0].embedding
+    scored = [(_cosine(query_vec, item.embedding), i) for i, item in enumerate(vectors[1:])]
+    scored.sort(reverse=True)
+    return [i for _, i in scored[:k]]
+
+
+def expand_graph(question: str, df: pd.DataFrame, *texts: str) -> pd.DataFrame:
+    """Graph hop from the SQL seeds, then keep the neighbors closest to the question."""
+    clubs, players = seed_entities(df, question, *texts)
+    neighbors = graph_neighbors(clubs, players)
+    if neighbors is None or len(neighbors) == 0:
+        return pd.DataFrame()
+    cards = neighbor_cards(neighbors)
+    keep = vector_rank(question, cards)
+    if not keep:
+        return neighbors.head(GRAPH_K)
+    return neighbors.iloc[keep].reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------- #
 # Answer
 # --------------------------------------------------------------------------- #
 ANSWER_SYSTEM = (
     "You are a knowledgeable football assistant. "
     "Your answer will be evaluated for accuracy, relevance and completeness, "
     "so answer only the question and answer it fully. "
-    "Use ONLY the SQL result provided. If the result does not contain the answer, say so. "
-    "Be concise and factual. Answer in the user's language."
+    "Use ONLY the SQL result and the graph neighbors provided. "
+    "First answer the question. Then connect it to the neighbors: "
+    "if the answer is a club, say which players that club spent money on. "
+    "If the result does not contain the answer, say so. "
+    "Be factual. Answer in the user's language."
 )
 
 
-def make_answer_messages(message: str, history: list, rewritten: str, sql: str, df: pd.DataFrame) -> list:
+def make_answer_messages(
+    message: str,
+    history: list,
+    rewritten: str,
+    sql: str,
+    df: pd.DataFrame,
+    related: pd.DataFrame,
+) -> list:
     context = df.head(FINAL_K).to_string(index=False) if df is not None and len(df) else "(no rows)"
+    related_txt = (
+        related.to_string(index=False) if related is not None and len(related) else "(no neighbors)"
+    )
     messages = [{"role": "system", "content": ANSWER_SYSTEM}]
     for h in history:
         if isinstance(h, dict):
@@ -301,6 +447,7 @@ def make_answer_messages(message: str, history: list, rewritten: str, sql: str, 
             f"Interpreted as: {rewritten}\n\n"
             f"Extract from SQL:\n{sql}\n\n"
             f"SQL result:\n{context}\n\n"
+            f"Graph neighbors, ranked by vector similarity to the question:\n{related_txt}\n\n"
             "Write the final answer."
         ),
     })
@@ -308,13 +455,14 @@ def make_answer_messages(message: str, history: list, rewritten: str, sql: str, 
 
 
 @retry(wait=wait)
-def answer_question(message: str, history: list | None = None) -> tuple[str, str, object]:
-    """Full pro loop. Returns (answer_text, sql_used, result_dataframe)."""
+def answer_question(message: str, history: list | None = None) -> tuple[str, str, object, object]:
+    """Full loop. Returns (answer, sql, result_dataframe, graph_neighbors_dataframe)."""
     history = history or []
     rewritten, sql, df = fetch_rows(message, history)
-    messages = make_answer_messages(message, history, rewritten, sql, df)
+    related = expand_graph(rewritten, df, message)
+    messages = make_answer_messages(message, history, rewritten, sql, df, related)
     resp = completion(model=MODEL, messages=messages)
-    return resp.choices[0].message.content, sql, df
+    return resp.choices[0].message.content, sql, df, related
 
 
 EXPLAIN_SYSTEM = (
@@ -341,7 +489,8 @@ def explain_data(question: str, df) -> str:
 
 
 if __name__ == "__main__":
-    ans, sql, df = answer_question("Which player has the highest market value?")
+    ans, sql, df, related = answer_question("Which club spent the most on transfers?")
     print("SQL:", sql)
     print("ROWS:", len(df))
+    print("NEIGHBORS:", len(related))
     print("ANSWER:", ans)

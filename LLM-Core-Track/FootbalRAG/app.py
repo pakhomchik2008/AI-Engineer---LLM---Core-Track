@@ -140,11 +140,17 @@ def respond(history: list):
     user_message = history[-1]["content"]
     prior = history[:-1]
 
-    answer, _sql, df = answer_question(user_message, prior)
+    answer, _sql, df, related = answer_question(user_message, prior)
     history.append({"role": "assistant", "content": answer})
 
+    # Primary rows first; graph neighbors add the players connected to that answer.
     players = order_players(players_from_result(df, user_message, answer), df)
+    related_players = players_from_result(related, user_message, answer)
+    if related_players is not None and len(related_players):
+        players = pd.concat([players, related_players], ignore_index=True).drop_duplicates(subset=["name"])
     table = analytics_table(df, players)
+    if (df is None or _name_column(df) is None) and related is not None and len(related):
+        table = related.head(MAX_ROWS)
     insight = explain_data(user_message, table if len(table) else df)
     photos = gallery_items(players)
 

@@ -56,7 +56,7 @@ Score each from 1 (very poor) to 5 (ideal)."""
 
 def evaluate_answer(test: TestQuestion) -> tuple[AnswerEval, str]:
     """Run the bot on a test question and judge its answer."""
-    generated_answer, _sql, _df = answer_question(test.question)
+    generated_answer, _sql, _df, _related = answer_question(test.question)
     result = evaluate(test.question, generated_answer, test.reference_answer)
     return result, generated_answer
 
