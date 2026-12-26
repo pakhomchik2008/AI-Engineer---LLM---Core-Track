@@ -191,6 +191,7 @@ def main():
                     show_label=False,
                     autofocus=True,
                 )
+                send = gr.Button("Ask", variant="primary")
                 gr.Examples(
                     examples=[
                         "Which player has the highest market value?",
@@ -218,7 +219,12 @@ def main():
                     max_height=360,
                 )
 
-        message.submit(
+        submit = message.submit(
+            put_message, inputs=[message, chatbot], outputs=[message, chatbot]
+        ).then(
+            respond, inputs=chatbot, outputs=[chatbot, photos, insight, table]
+        )
+        send.click(
             put_message, inputs=[message, chatbot], outputs=[message, chatbot]
         ).then(
             respond, inputs=chatbot, outputs=[chatbot, photos, insight, table]
