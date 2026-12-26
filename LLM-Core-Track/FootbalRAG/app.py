@@ -1,139 +1,168 @@
-"""Football RAG — fully working chat app (Text-to-SQL over DuckDB).
+"""Football analytics chat.
 
-Features:
-  - multi-turn chat with memory (combined_question + text-to-SQL)
-  - shows the SQL the model generated for transparency
-  - when "Haaland" is mentioned, generates his picture via HuggingFace
+Ask a question, get an answer, and see the players and the result table.
 """
-import os
-
 import gradio as gr
+import pandas as pd
 from dotenv import load_dotenv
-from huggingface_hub import InferenceClient
 
 from implementation.answer import answer_question, explain_data, con
 
 load_dotenv(override=True)
 
-# --------------------------------------------------------------------------- #
-# Player image (triggered when Haaland is mentioned)
-#   1. try HuggingFace AI generation (needs Inference Providers credits)
-#   2. fall back to the real photo stored in players.image_url (free, always works)
-# --------------------------------------------------------------------------- #
-IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell"
-TRIGGER = "haaland"
-_hf_client = InferenceClient(token=os.environ.get("HF_TOKEN"))
-
-
-
-def fetch_player_photo(name_like: str) -> str | None:
-    """Real player photo URL from the dataset."""
-    try:
-        row = con.execute(
-            "SELECT image_url FROM players WHERE name ILIKE ? AND image_url IS NOT NULL LIMIT 1",
-            [f"%{name_like}%"],
-        ).fetchone()
-        return row[0] if row else None
-    except Exception:
-        return None
-
-
-def maybe_generate_image(*texts: str):
-    """If any text mentions Haaland, show his picture (AI-generated, else real photo)."""
-    blob = " ".join(t.lower() for t in texts if t)
-    if TRIGGER not in blob:
-        return gr.update(visible=False, value=None)
-
-    # 1. try HuggingFace AI generation
-    try:
-        image = _hf_client.text_to_image(
-            "Erling Haaland, Manchester City footballer, photorealistic portrait, stadium background",
-            model=IMAGE_MODEL,
-        )
-        return gr.update(visible=True, value=image)
-    except Exception as e:
-        print(f"[HF image generation unavailable: {e}] -> falling back to real photo")
-
-    # 2. fallback: real photo from the dataset (free)
-    url = fetch_player_photo(TRIGGER)
-    return gr.update(visible=bool(url), value=url)
-
-
-# --------------------------------------------------------------------------- #
-# Chat logic
-# --------------------------------------------------------------------------- #
-def put_message(message: str, history: list):
-    return "", history + [{"role": "user", "content": message}]
-
-
-MAX_ROWS = 20  # cap on how many result rows we show as "info" (analogous to week5 RETRIEVAL_K)
-
-
-def format_source_info(sql: str, df, explanation: str) -> str:
-    """Render source (SQL) + info (LLM explanation) as a single markdown text block.
-
-    The raw rows go into a collapsible block so the panel reads like prose, not a grid.
-    """
-    total = len(df)
-    shown = min(total, MAX_ROWS)
-    md = "<h2 style='color:#059669;'>🔎 Source — SQL query</h2>\n\n"
-    md += f"```sql\n{sql}\n```\n\n"
-    md += "<h2 style='color:#059669;'>📊 Info — explanation</h2>\n\n"
-    md += f"{explanation}\n\n"
-    md += (
-        f"<details><summary>Show raw data ({shown} of {total} row(s), max {MAX_ROWS})</summary>\n\n"
-        f"```\n{df.head(MAX_ROWS).to_string(index=False)}\n```\n\n</details>\n"
-    )
-    return md
-
+MAX_ROWS = 50
 
 PROFILE_COLUMNS = [
+    "name",
     "date_of_birth",
     "city_of_birth",
     "country_of_citizenship",
     "position",
     "current_club_name",
     "height_in_cm",
+    "market_value_in_eur",
+    "image_url",
 ]
 
 
-def enrich_with_profile(df):
-    """Add player profile columns for the explanation only. The panel still shows the SQL columns."""
-    if df is None or len(df) == 0 or "name" not in df.columns:
-        return df
-    extra = [c for c in PROFILE_COLUMNS if c not in df.columns]
-    if not extra:
-        return df
-    con.register("_result", df)
-    select_extra = ", ".join(f"p.{c}" for c in extra)
-    out = con.execute(
-        f"""
-        SELECT r.*, {select_extra}
-        FROM _result AS r
-        LEFT JOIN (SELECT DISTINCT ON (name) * FROM players) AS p ON p.name = r.name
+def put_message(message: str, history: list):
+    return "", history + [{"role": "user", "content": message}]
+
+
+def _name_column(df: pd.DataFrame) -> str | None:
+    for col in ("name", "player_name"):
+        if col in df.columns:
+            return col
+    return None
+
+
+def players_from_result(df: pd.DataFrame, *texts: str) -> pd.DataFrame:
+    """Players mentioned by the result rows, or by name in the question/answer."""
+    if df is not None and len(df) and "player_id" in df.columns:
+        ids = [int(x) for x in df["player_id"].dropna().unique().tolist()][:12]
+        if ids:
+            placeholders = ", ".join("?" for _ in ids)
+            return con.execute(
+                f"""
+                SELECT name, current_club_name, position, market_value_in_eur, image_url
+                FROM players
+                WHERE player_id IN ({placeholders}) AND image_url IS NOT NULL
+                """,
+                ids,
+            ).df()
+
+    names = []
+    name_col = _name_column(df) if df is not None else None
+    if name_col:
+        names = [str(x) for x in df[name_col].dropna().unique().tolist()][:12]
+
+    if names:
+        placeholders = ", ".join("?" for _ in names)
+        found = con.execute(
+            f"""
+            SELECT DISTINCT ON (name) name, current_club_name, position, market_value_in_eur, image_url
+            FROM players
+            WHERE name IN ({placeholders}) AND image_url IS NOT NULL
+            """,
+            names,
+        ).df()
+        if len(found):
+            return found
+
+    blob = " ".join(t for t in texts if t)
+    if not blob.strip():
+        return pd.DataFrame()
+    # Fallback: names that appear in the question or the answer.
+    return con.execute(
         """
+        SELECT name, current_club_name, position, market_value_in_eur, image_url
+        FROM players
+        WHERE image_url IS NOT NULL
+          AND length(name) >= 5
+          AND ? ILIKE '%' || name || '%'
+        ORDER BY market_value_in_eur DESC NULLS LAST
+        LIMIT 8
+        """,
+        [blob],
     ).df()
-    con.unregister("_result")
-    return out
+
+
+def gallery_items(players: pd.DataFrame) -> list:
+    items = []
+    for row in players.itertuples(index=False):
+        caption = row.name
+        if getattr(row, "current_club_name", None):
+            caption += f" · {row.current_club_name}"
+        items.append((row.image_url, caption))
+    return items
+
+
+def order_players(players: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+    """Keep photo order the same as the result rows."""
+    if players is None or len(players) == 0:
+        return players
+    name_col = _name_column(df) if df is not None else None
+    if not name_col:
+        return players
+    order = {str(name): i for i, name in enumerate(df[name_col].tolist())}
+    out = players.copy()
+    out["_ord"] = out["name"].map(lambda n: order.get(str(n), 999))
+    return out.sort_values("_ord").drop(columns=["_ord"])
+
+
+def analytics_table(df: pd.DataFrame, players: pd.DataFrame) -> pd.DataFrame:
+    """Show the query result, filled out with player profile columns when the rows are players."""
+    profile_cols = ["name", "current_club_name", "position", "market_value_in_eur"]
+    if (df is None or len(df) == 0) and players is not None and len(players):
+        return players[[c for c in profile_cols if c in players.columns]]
+
+    view = df.head(MAX_ROWS).copy() if df is not None else pd.DataFrame()
+    name_col = _name_column(view)
+
+    # A thin answer such as only the club name still gets a full player row.
+    if players is not None and len(players) and (name_col is None or len(view.columns) <= 2):
+        profile = players[[c for c in profile_cols if c in players.columns]].copy()
+        return profile
+
+    if name_col and players is not None and len(players):
+        profile = players.drop(columns=["image_url"], errors="ignore")
+        extra = [c for c in profile.columns if c != "name" and c not in view.columns]
+        if extra:
+            view = view.merge(profile[["name"] + extra], how="left", left_on=name_col, right_on="name")
+            if name_col != "name" and "name" in view.columns:
+                view = view.drop(columns=["name"])
+    if "club_name" in view.columns and "current_club_name" in view.columns:
+        view = view.drop(columns=["current_club_name"])
+    return view.drop(columns=["image_url"], errors="ignore")
 
 
 def respond(history: list):
-    """Answer the latest user message; expose source (SQL) + info (explanation) + image."""
     user_message = history[-1]["content"]
     prior = history[:-1]
 
-    answer, sql, df = answer_question(user_message, prior)
+    answer, _sql, df = answer_question(user_message, prior)
     history.append({"role": "assistant", "content": answer})
 
-    explanation = explain_data(user_message, enrich_with_profile(df))
-    source_info = format_source_info(sql, df, explanation)
-    image_update = maybe_generate_image(user_message, answer)
-    return history, source_info, image_update
+    players = order_players(players_from_result(df, user_message, answer), df)
+    table = analytics_table(df, players)
+    insight = explain_data(user_message, table if len(table) else df)
+    photos = gallery_items(players)
+
+    return (
+        history,
+        gr.update(value=photos, visible=bool(photos)),
+        insight,
+        table,
+    )
 
 
-# --------------------------------------------------------------------------- #
-# UI
-# --------------------------------------------------------------------------- #
+CSS = """
+.gradio-container { max-width: 1440px !important; }
+#hero { padding: 8px 4px 0 4px; }
+#hero h1 { margin-bottom: 4px; }
+"""
+
+
 def main():
     theme = gr.themes.Soft(
         primary_hue="emerald",
@@ -141,51 +170,58 @@ def main():
         font=["Inter", "system-ui", "sans-serif"],
     )
 
-    with gr.Blocks(title="⚽ Football RAG", theme=theme, fill_height=True) as ui:
+    with gr.Blocks(title="Football Analytics", theme=theme, css=CSS, fill_height=True) as ui:
         gr.Markdown(
-            "# ⚽ Football RAG\n"
-            "Ask about players, clubs, transfers and more — answered live from the data via **Text-to-SQL**. "
-            "_Mention **Haaland** to see his picture._"
+            "# Football Analytics\n"
+            "Ask about players, clubs, matches and transfers. "
+            "The panel shows every player in the answer, a short reading of the result, and the full table.",
+            elem_id="hero",
         )
 
         with gr.Row():
-            with gr.Column(scale=3):
+            with gr.Column(scale=2):
                 chatbot = gr.Chatbot(
-                    label="💬 Conversation",
-                    height=560,
+                    label="Conversation",
+                    height=640,
                     type="messages",
                     show_copy_button=True,
-                    avatar_images=(None, "https://cdn-icons-png.flaticon.com/512/889/889455.png"),
                 )
                 message = gr.Textbox(
-                    placeholder="e.g. Which player has the highest market value?",
+                    placeholder="Which player has the highest market value?",
                     show_label=False,
                     autofocus=True,
                 )
                 gr.Examples(
                     examples=[
                         "Which player has the highest market value?",
-                        "Which club spent the most on transfers?",
+                        "Top 5 most valuable players and their clubs",
                         "Tell me about Haaland",
-                        "How many players are there per position?",
+                        "Which club spent the most on transfers?",
                     ],
                     inputs=message,
                 )
 
-            with gr.Column(scale=2):
-                player_image = gr.Image(
-                    label="🖼️ Player", visible=False, height=320, show_download_button=True
+            with gr.Column(scale=3):
+                photos = gr.Gallery(
+                    label="Players",
+                    visible=False,
+                    columns=4,
+                    height=280,
+                    object_fit="cover",
+                    preview=True,
                 )
-                source_info = gr.Markdown(
-                    "*Source (SQL) and info (data) will appear here.*",
-                    height=520,
-                    container=True,
+                insight = gr.Markdown("*Ask a question to see the reading of the result.*")
+                table = gr.Dataframe(
+                    label="Result table",
+                    wrap=True,
+                    interactive=False,
+                    max_height=360,
                 )
 
         message.submit(
             put_message, inputs=[message, chatbot], outputs=[message, chatbot]
         ).then(
-            respond, inputs=chatbot, outputs=[chatbot, source_info, player_image]
+            respond, inputs=chatbot, outputs=[chatbot, photos, insight, table]
         )
 
     ui.launch(inbrowser=True)
