@@ -1,33 +1,46 @@
-"""Text-to-SQL football assistant over DuckDB.
+"""Pro Text-to-SQL football assistant over DuckDB.
 
-This module holds the reusable logic (shared by app.py and evaluation/eval.py):
-load CSVs into DuckDB, turn a question into SQL, execute it, and phrase the answer.
+Pipeline (SQL version of the week5 pro RAG):
+  rewrite_query -> run_sql twice -> merge_results -> rerank_rows -> answer
 """
 from pathlib import Path
 import glob
 import os
 
 import duckdb
+import pandas as pd
 from dotenv import load_dotenv, find_dotenv
 from litellm import completion
-from langchain_chroma import Chroma
+from pydantic import BaseModel, Field
+from tenacity import retry, wait_exponential
+
 load_dotenv(find_dotenv(), override=True)
 
 MODEL = "openai/gpt-6-luna"
-
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-
-
-DB_NAME = str(Path(__file__).parent.parent / "vector_db")
-embeddings = OpenAIEmbeddings(model="text-embedding-3-large")
-vectorstore = Chroma(persist_directory=DB_NAME, embedding_function=embeddings)
-retriever = vectorstore.as_retriever()
-llm = ChatOpenAI(temperature=0, model_name=MODEL, reasoning_effort="none")
+FINAL_K = 10
 
 KNOWLEDGE_DIR = Path(__file__).parent.parent / "knowledge-base"
 # In-memory by default so apps never fight the notebook over the football.duckdb file lock.
 # Set FOOTBALL_DB=/path/to.duckdb to use a persistent file instead.
 DB_PATH = os.environ.get("FOOTBALL_DB", ":memory:")
+
+wait = wait_exponential(multiplier=1, min=2, max=30)
+
+# Short notes so the SQL model knows what each table is and how to join it.
+TABLE_NOTES = {
+    "players": "One row per footballer. Join clubs on players.current_club_id = clubs.club_id. position is Attack, Defender, Midfield, or Goalkeeper.",
+    "clubs": "One row per club. Join competitions on clubs.domestic_competition_id = competitions.competition_id.",
+    "competitions": "One row per competition / league.",
+    "countries": "One row per country.",
+    "national_teams": "One row per national team. Join players on players.current_national_team_id = national_teams.national_team_id.",
+    "games": "One row per match. Join clubs on home_club_id / away_club_id. Join competitions on competition_id.",
+    "club_games": "One row per club in a match. Join clubs on club_id, games on game_id.",
+    "appearances": "One row per player appearance in a match. Join players on player_id, games on game_id. goals and assists live here.",
+    "game_events": "Match events such as goals, cards, substitutions. Join games on game_id, players on player_id.",
+    "game_lineups": "Starting / bench lineups. Join games on game_id, players on player_id.",
+    "player_valuations": "Market value history. Join players on player_id. Latest value is also on players.market_value_in_eur.",
+    "transfers": "Player transfers. Join players on player_id. transfer_fee is the fee paid. to_club_name is the buying club.",
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -41,7 +54,7 @@ def build_connection() -> duckdb.DuckDBPyConnection:
     for path in csv_files:
         table = Path(path).stem
         if table in existing:
-            continue  # already ingested, don't re-read the CSV
+            continue
         safe_path = path.replace("'", "''")
         con.execute(
             f"CREATE OR REPLACE TABLE {table} AS "
@@ -51,16 +64,17 @@ def build_connection() -> duckdb.DuckDBPyConnection:
 
 
 def build_schema(con: duckdb.DuckDBPyConnection) -> str:
-    """Text description of every table: name(column type, ...)."""
-    lines = []
+    """Schema text: table purpose, join hints, then columns and types."""
+    blocks = []
     for t in [r[0] for r in con.execute("SHOW TABLES").fetchall()]:
         cols = con.execute(f"DESCRIBE {t}").fetchall()
         col_str = ", ".join(f"{c[0]} {c[1]}" for c in cols)
-        lines.append(f"{t}({col_str})")
-    return "\n".join(lines)
+        note = TABLE_NOTES.get(t, "")
+        header = f"{t}: {note}" if note else t
+        blocks.append(f"{header}\n  columns: {col_str}")
+    return "\n\n".join(blocks)
 
 
-# module-level singletons so importing modules share one connection + schema
 con = build_connection()
 schema = build_schema(con)
 
@@ -73,7 +87,10 @@ SQL_SYSTEM = (
     "Given a database schema and a question, return a SINGLE valid DuckDB SQL query that answers it. "
     "Rules: return ONLY the SQL, no explanation, no markdown fences. "
     "Use only the tables and columns from the schema. "
-    "Prefer explicit JOINs on *_id columns. Add LIMIT 50 unless the question needs an aggregate."
+    "Join only when the question needs columns from another table. "
+    "Prefer explicit JOINs on the *_id keys described in the schema. "
+    "For a simple count or group-by on one table, query that table alone. "
+    "Add LIMIT 50 unless the question needs an aggregate."
 )
 
 
@@ -87,6 +104,7 @@ def clean_sql(text: str) -> str:
     return text.strip().rstrip(";").strip()
 
 
+@retry(wait=wait)
 def question_to_sql(question: str, error: str | None = None) -> str:
     user = f"Database schema:\n{schema}\n\nQuestion: {question}"
     if error:
@@ -102,17 +120,27 @@ def question_to_sql(question: str, error: str | None = None) -> str:
 def run_sql(question: str, max_retries: int = 2):
     """question -> SQL -> (sql, DataFrame) with auto-repair of broken SQL."""
     error = None
+    last_sql = ""
     for _ in range(max_retries + 1):
-        sql = question_to_sql(question, error)
+        last_sql = question_to_sql(question, error)
         try:
-            return sql, con.execute(sql).df()
+            return last_sql, con.execute(last_sql).df()
         except Exception as e:
             error = str(e)
-    raise RuntimeError(f"Failed to get working SQL. Last error: {error}")
+    raise RuntimeError(f"Failed to get working SQL. Last SQL: {last_sql}. Error: {error}")
+
+
+def try_run_sql(question: str):
+    """Like run_sql, but return None instead of raising so the other query can still answer."""
+    try:
+        return run_sql(question)
+    except Exception as e:
+        print(f"[sql failed for {question!r}] {e}")
+        return None
 
 
 # --------------------------------------------------------------------------- #
-# Chat history -> standalone question
+# Rewrite -> double retrieval -> merge -> rerank
 # --------------------------------------------------------------------------- #
 def history_to_text(history: list) -> str:
     lines = []
@@ -128,44 +156,134 @@ def history_to_text(history: list) -> str:
     return "\n".join(lines)
 
 
-COMBINE_SYSTEM = (
-    "Given a chat history and a follow-up message, rewrite the follow-up into a SINGLE standalone "
-    "question that can be fully understood without the history (resolve pronouns like 'his club'). "
-    "If the message is already standalone, return it unchanged. Return ONLY the question."
+REWRITE_SYSTEM = (
+    "You rewrite a football question into ONE short, specific question that a SQL query can answer. "
+    "Use the chat history to resolve pronouns and missing names ('his club' -> 'Erling Haaland'). "
+    "Keep names, numbers, and the exact fact requested. "
+    "If the question is already specific, return it unchanged. Return ONLY the question."
 )
 
 
+@retry(wait=wait)
+def rewrite_query(message: str, history: list | None = None) -> str:
+    """Always rewrite, even with empty history, into a specific standalone question."""
+    history = history or []
+    user = f"Chat history:\n{history_to_text(history) or '(none)'}\n\nQuestion: {message}\n\nStandalone question:"
+    resp = completion(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": REWRITE_SYSTEM},
+            {"role": "user", "content": user},
+        ],
+    )
+    rewritten = resp.choices[0].message.content.strip()
+    return rewritten or message
+
+
 def combined_question(message: str, history: list | None = None) -> str:
-    """Combine chat history + new message into one standalone question."""
-    if not history:
-        return message
+    """Notebook-friendly alias for rewrite_query."""
+    return rewrite_query(message, history)
+
+
+def merge_results(original_df, rewritten_df):
+    """Union two SQL results. Same columns: concat and drop duplicates. Different columns: keep the rewritten frame if it has rows."""
+    if original_df is None or len(original_df) == 0:
+        return rewritten_df if rewritten_df is not None else pd.DataFrame()
+    if rewritten_df is None or len(rewritten_df) == 0:
+        return original_df
+    if list(original_df.columns) == list(rewritten_df.columns):
+        return pd.concat([rewritten_df, original_df], ignore_index=True).drop_duplicates()
+    return rewritten_df
+
+
+class RowOrder(BaseModel):
+    """1-based row numbers to keep, most relevant first."""
+
+    order: list[int] = Field(description="Row numbers to keep, most relevant first, using the numbers shown")
+
+
+@retry(wait=wait)
+def rerank_rows(question: str, df: pd.DataFrame) -> pd.DataFrame:
+    """If there are more than FINAL_K rows, keep the ones that answer the question."""
+    if df is None or len(df) <= FINAL_K:
+        return df if df is not None else pd.DataFrame()
+
+    numbered = []
+    preview = df.head(50)
+    for i, row in enumerate(preview.itertuples(index=False), start=1):
+        numbered.append(f"{i}: " + ", ".join(str(v) for v in row))
+
     messages = [
-        {"role": "system", "content": COMBINE_SYSTEM},
-        {"role": "user", "content": f"Chat history:\n{history_to_text(history)}\n\nFollow-up: {message}\n\nStandalone question:"},
+        {
+            "role": "system",
+            "content": (
+                "You rank SQL result rows by how well they answer the question. "
+                "Return the row numbers to keep, most relevant first. "
+                f"Keep at most {FINAL_K} rows. Include only numbers from the list."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"Question: {question}\n\nRows:\n" + "\n".join(numbered),
+        },
     ]
-    resp = completion(model=MODEL, messages=messages)
-    return resp.choices[0].message.content.strip()
+    try:
+        resp = completion(model=MODEL, messages=messages, response_format=RowOrder)
+        order = RowOrder.model_validate_json(resp.choices[0].message.content).order
+        kept = []
+        for n in order:
+            if 1 <= n <= len(preview) and n not in kept:
+                kept.append(n)
+            if len(kept) >= FINAL_K:
+                break
+        if not kept:
+            return preview.head(FINAL_K)
+        return preview.iloc[[n - 1 for n in kept]].reset_index(drop=True)
+    except Exception as e:
+        print(f"[rerank failed] {e}")
+        return preview.head(FINAL_K)
+
+
+def fetch_rows(message: str, history: list | None = None):
+    """Rewrite, retrieve twice, merge, rerank. Returns (rewritten_question, sql_text, dataframe)."""
+    rewritten = rewrite_query(message, history)
+    original = try_run_sql(message)
+    rewritten_hit = try_run_sql(rewritten) if rewritten.strip() != message.strip() else original
+
+    if original is None and rewritten_hit is None:
+        raise RuntimeError("Both SQL retrievals failed.")
+
+    sql_parts = []
+    df1 = df2 = None
+    if original is not None:
+        sql_parts.append(original[0])
+        df1 = original[1]
+    if rewritten_hit is not None and rewritten_hit is not original:
+        sql_parts.append(rewritten_hit[0])
+        df2 = rewritten_hit[1]
+    elif rewritten_hit is original:
+        df2 = df1
+
+    df = merge_results(df1, df2)
+    df = rerank_rows(rewritten, df)
+    sql_text = "\n\n-- rewritten query --\n\n".join(sql_parts) if len(sql_parts) > 1 else sql_parts[0]
+    return rewritten, sql_text, df
 
 
 # --------------------------------------------------------------------------- #
-# Full RAG loop
+# Answer
 # --------------------------------------------------------------------------- #
 ANSWER_SYSTEM = (
-    "You answer football questions using the provided SQL result. "
+    "You are a knowledgeable football assistant. "
+    "Your answer will be evaluated for accuracy, relevance and completeness, "
+    "so answer only the question and answer it fully. "
+    "Use ONLY the SQL result provided. If the result does not contain the answer, say so. "
     "Be concise and factual. Answer in the user's language."
 )
 
 
-def answer_question(message: str, history: list | None = None) -> tuple[str, str, object]:
-    """Full loop: message (+history) -> standalone question -> SQL -> data -> answer.
-
-    Returns (answer_text, sql_used, result_dataframe).
-    """
-    history = history or []
-    standalone = combined_question(message, history)
-    sql, df = run_sql(standalone)
-    result_preview = df.head(50).to_string(index=False)
-
+def make_answer_messages(message: str, history: list, rewritten: str, sql: str, df: pd.DataFrame) -> list:
+    context = df.head(FINAL_K).to_string(index=False) if df is not None and len(df) else "(no rows)"
     messages = [{"role": "system", "content": ANSWER_SYSTEM}]
     for h in history:
         if isinstance(h, dict):
@@ -178,10 +296,23 @@ def answer_question(message: str, history: list | None = None) -> tuple[str, str
                 messages.append({"role": "assistant", "content": assistant_msg})
     messages.append({
         "role": "user",
-        "content": f"Question: {message}\n\nInterpreted as: {standalone}\n\n"
-                   f"SQL used:\n{sql}\n\nSQL result:\n{result_preview}\n\nWrite the final answer.",
+        "content": (
+            f"Question: {message}\n\n"
+            f"Interpreted as: {rewritten}\n\n"
+            f"Extract from SQL:\n{sql}\n\n"
+            f"SQL result:\n{context}\n\n"
+            "Write the final answer."
+        ),
     })
+    return messages
 
+
+@retry(wait=wait)
+def answer_question(message: str, history: list | None = None) -> tuple[str, str, object]:
+    """Full pro loop. Returns (answer_text, sql_used, result_dataframe)."""
+    history = history or []
+    rewritten, sql, df = fetch_rows(message, history)
+    messages = make_answer_messages(message, history, rewritten, sql, df)
     resp = completion(model=MODEL, messages=messages)
     return resp.choices[0].message.content, sql, df
 
@@ -195,11 +326,12 @@ EXPLAIN_SYSTEM = (
 )
 
 
+@retry(wait=wait)
 def explain_data(question: str, df) -> str:
-    """Send the retrieved rows to the LLM and get a readable natural-language explanation."""
+    """Explain the same rows the answer was based on."""
     if df is None or len(df) == 0:
         return "No matching data was found for this question."
-    preview = df.head(50).to_string(index=False)
+    preview = df.head(FINAL_K).to_string(index=False)
     messages = [
         {"role": "system", "content": EXPLAIN_SYSTEM},
         {"role": "user", "content": f"Question: {question}\n\nData rows:\n{preview}\n\nExplain this data in natural language."},
@@ -208,13 +340,8 @@ def explain_data(question: str, df) -> str:
     return resp.choices[0].message.content.strip()
 
 
-RETRIEVAL_K = 10
-def fetch_context(question: str) -> list[str]:
-    """Retrieve relevant context documents for a question."""
-    return retriever.invoke(question, k=RETRIEVAL_K)
-
-    
 if __name__ == "__main__":
     ans, sql, df = answer_question("Which player has the highest market value?")
     print("SQL:", sql)
+    print("ROWS:", len(df))
     print("ANSWER:", ans)

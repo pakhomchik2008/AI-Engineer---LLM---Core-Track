@@ -87,6 +87,36 @@ def format_source_info(sql: str, df, explanation: str) -> str:
     return md
 
 
+PROFILE_COLUMNS = [
+    "date_of_birth",
+    "city_of_birth",
+    "country_of_citizenship",
+    "position",
+    "current_club_name",
+    "height_in_cm",
+]
+
+
+def enrich_with_profile(df):
+    """Add player profile columns for the explanation only. The panel still shows the SQL columns."""
+    if df is None or len(df) == 0 or "name" not in df.columns:
+        return df
+    extra = [c for c in PROFILE_COLUMNS if c not in df.columns]
+    if not extra:
+        return df
+    con.register("_result", df)
+    select_extra = ", ".join(f"p.{c}" for c in extra)
+    out = con.execute(
+        f"""
+        SELECT r.*, {select_extra}
+        FROM _result AS r
+        LEFT JOIN (SELECT DISTINCT ON (name) * FROM players) AS p ON p.name = r.name
+        """
+    ).df()
+    con.unregister("_result")
+    return out
+
+
 def respond(history: list):
     """Answer the latest user message; expose source (SQL) + info (explanation) + image."""
     user_message = history[-1]["content"]
@@ -95,7 +125,7 @@ def respond(history: list):
     answer, sql, df = answer_question(user_message, prior)
     history.append({"role": "assistant", "content": answer})
 
-    explanation = explain_data(user_message, df)
+    explanation = explain_data(user_message, enrich_with_profile(df))
     source_info = format_source_info(sql, df, explanation)
     image_update = maybe_generate_image(user_message, answer)
     return history, source_info, image_update
