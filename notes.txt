@@ -357,3 +357,8 @@ What is the first source of I data I need to be able to build a differentiatial 
 How will we evaluate performance 
 - Model- centric Technical metrics - 'loss'
 - Business-centric or Outcome Metrics - 'Actual Difference in Price'
+
+Data is typcally divided into 3 datasets 
+- Training data 'the majority of data used to learn patterns to make new predictions'
+- Validation data - hold out data used to evaluate whether the model can make new predictions accurately, how model performs on an unseen data 
+- Test Data - held out data used at the end of the process to confirm prediction accuracy
