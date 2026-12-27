@@ -346,3 +346,14 @@ fine tuning - we take a pretrained mpdel as base and use additional training dat
 
 
 What is the first source of I data I need to be able to build a differentiatial AI 
+- Investifate 
+- Parse 
+- Visualize
+- Assess Data Quality 
+- Curate
+- Save
+
+
+How will we evaluate performance 
+- Model- centric Technical metrics - 'loss'
+- Business-centric or Outcome Metrics - 'Actual Difference in Price'
