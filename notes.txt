@@ -341,3 +341,8 @@ the vector store is a database that does a quick lookup
 10. Agentic RAG: use agents for retrieval, combining with memory and tools such as SQL 
     let LLM make a decisions, call it give it a tools, vector lookup, sequel tool, string lookup in the tool etc call yur 'retrieval' agent go and figure it by your own 
     
+
+fine tuning - we take a pretrained mpdel as base and use additional training data to fine tune it for our task
+
+
+What is the first source of I data I need to be able to build a differentiatial AI 
